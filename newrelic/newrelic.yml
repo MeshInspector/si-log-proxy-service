@@ -1,0 +1,20 @@
+common: &default_settings
+  log_level: info # Strictly prohibit debug from clients (in future)
+  log_file_name: STDOUT
+  distributed_tracing:
+    enabled: false
+  application_logging:
+    enabled: true
+    forwarding:
+      enabled: true
+      # Per-minute cap; the agent divides it by 12 into a reservoir per 5-second harvest and drops the rest.
+      # The default 10000 (833 per harvest) dropped ~18% of client logs because clients send in bursts.
+      max_samples_stored: 60000
+      context_data:
+        enabled: true
+        # include: user.uid,trace.id,span.id,service.name,service.version,environment,platform
+        # exclude: ''
+prod:
+  <<: *default_settings
+dev:
+  <<: *default_settings

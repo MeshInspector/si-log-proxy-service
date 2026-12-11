@@ -1,0 +1,13 @@
+micronaut:
+  metrics:
+    enabled: false
+    export:
+      newrelic:
+        enabled: false
+
+flyway:
+  datasources:
+    default:
+      enabled: true # g_partman & pg_cron are unavailable in testcontainers, so we need to run flyway migrations for tests without them
+      locations:
+        - classpath:db/migration-test

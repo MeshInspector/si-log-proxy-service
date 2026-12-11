@@ -1,0 +1,110 @@
+micronaut:
+  application:
+    name: log-proxy-service
+  server:
+    default-content-type: application/json
+    cors:
+      enabled: true
+      configurations:
+        web:
+          allowed-origins:
+            - https://local.lps.io:3000
+          allowed-methods: [ GET, POST, PUT, PATCH, DELETE, OPTIONS ]
+          allowed-headers: [ Authorization, Content-Type, X-Requested-With, Accept, Origin ]
+  metrics:
+    enabled: true
+    export:
+      newrelic:
+        enabled: false
+  router:
+    static-resources:
+      observability-docs-public-res:
+        paths: classpath:META-INF/swagger/views/swagger-ui/res
+        mapping: /observability-docs/public/res/**
+      observability-docs-public-spec:
+        paths: classpath:META-INF/swagger
+        mapping: /observability-docs/public/swagger/**
+      observability-docs-public:
+        paths: classpath:META-INF/swagger/views/swagger-ui/public
+        mapping: /observability-docs/public/**
+      observability-docs-private-res:
+        paths: classpath:META-INF/swagger/views/swagger-ui/res
+        mapping: /observability-docs/private/res/**
+      observability-docs-private-spec:
+        paths: classpath:META-INF/swagger
+        mapping: /observability-docs/private/swagger/**
+      observability-docs-private:
+        paths: classpath:META-INF/swagger/views/swagger-ui/private
+        mapping: /observability-docs/private/**
+  security:
+    authentication: bearer
+    oauth2:
+      enabled: false
+    endpoints:
+      login:
+        enabled: false
+      logout:
+        enabled: false
+    token:
+      jwt:
+        enabled: false
+      propagation:
+        enabled: true
+        header:
+          header-name: "Authorization"
+          enabled: true
+        service-id-regex: "cloud-api"
+    intercept-url-map:
+      - access: isAnonymous()
+        pattern: /observability-docs/**
+      - access: isAuthenticated()
+        pattern: /v1/**
+  openapi:
+    enabled: true
+    security-schemes:
+      BearerAuth:
+        type: http
+        scheme: bearer
+        bearerFormat: JWT
+  http:
+    services:
+      cloud-api:
+        urls:
+          - ${API_BASE_URL:`http://127.0.0.1:8000`}
+  serde:
+    serialization:
+      inclusion: ALWAYS
+datasources:
+  default:
+    db-type: postgres
+    dialect: POSTGRES
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:metrics}?currentSchema=${DB_SCHEMA:public}
+    username: ${DB_USERNAME:admin}
+    password: ${DB_PASSWORD:}
+    transaction-manager-enabled: true
+    schema-generate: NONE
+
+flyway:
+  datasources:
+    default:
+      enabled: true
+      baseline-on-migrate: true
+      auto-migrate: true
+      default-schema: ${DB_SCHEMA:public}
+      schemas:
+        - ${DB_SCHEMA:public}
+      locations:
+        - classpath:db/migration
+
+logger:
+  levels:
+    io.micronaut.flyway: DEBUG
+    org.flywaydb: DEBUG
+
+app:
+  metadata:
+    service-name: ${NEW_RELIC_APP_NAME:client-logs}
+    service-version: "1.0.0"
+    environment: ${ENVIRONMENT:local}
+    host: ${HOST_INSTANCE_ID:unknown-host}
